@@ -92,4 +92,4 @@ for i in range(1,115):
     if not success:
         print('Could not find Abdul Basit recitation for surah', code)
 
-print('Finished. Copy the entire folder to your phone and open index.html in browser.')
+print('Finished. Copy the entire folder to your phone and open index.html in browser.'))
