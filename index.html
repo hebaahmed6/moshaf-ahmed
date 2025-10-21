@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>إهداء إلى روح المرحوم الحاج أحمد عبد الرؤوف — المصحف الكامل (أوفلاين)</title>
+<style>
+  body{margin:0;font-family:"Traditional Arabic",serif;background:#0b0b0b;color:#fff;direction:rtl}
+  .wrap{max-width:1100px;margin:0 auto;padding:22px}
+  header h1{color:#d4af37;text-align:center;font-size:28px;margin-bottom:6px}
+  .dua{background:rgba(0,0,0,0.6);border:1px solid rgba(212,175,55,0.12);padding:16px;border-radius:8px;color:#fff8de;line-height:1.8;margin-bottom:12px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .left-controls{display:flex;gap:8px;align-items:center}
+  .btn{background:#d4af37;color:#000;border:none;padding:10px 14px;border-radius:6px;cursor:pointer;font-weight:700}
+  select, button.switch{padding:8px;border-radius:6px;border:0}
+  .surah-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  .surah{background:rgba(255,255,255,0.02);padding:12px;border-radius:8px;text-align:center;cursor:pointer;border:1px solid rgba(255,255,255,0.02)}
+  .reader{margin-top:18px;background:rgba(255,255,255,0.02);padding:12px;border-radius:8px}
+  audio{width:100%;margin-top:8px;outline:none}
+  .ayahs{line-height:2;font-size:20px;margin-top:10px}
+  .reciter-label{font-weight:700;color:#fff8de;margin-right:8px}
+  footer{margin-top:18px;text-align:center;color:#ccc}
+  .search{padding:8px;border-radius:6px;border:0;width:220px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>إهداء إلى روح المرحوم الحاج أحمد عبد الرؤوف</h1></header>
+  <div class="dua" role="region" aria-label="دعاء الإهداء">
+    <p>اللهم اغفر له وارحمه وعافه واعف عنه، وأكرم نزله، ووسع مدخله.</p>
+    <p>اللهم اغفر لميتنا وارفع درجته في المهديين، واخلفه في عقبه في الغابرين، واغفر لنا وله يا رب العالمين.</p>
+  </div>
+
+  <div class="controls">
+    <div class="left-controls">
+      <label class="reciter-label">اختر القارئ:</label>
+      <select id="reciterSelect" aria-label="اختر القارئ">
+        <option value="maher">ماهر المعيقلي</option>
+        <option value="abdulbasit">عبد الباسط عبد الصمد</option>
+      </select>
+      <button class="btn" id="showIndex">فتح الفهرس</button>
+      <input class="search" id="searchInput" placeholder="ابحث عن السورة (بالعربية)" />
+    </div>
+    <div>
+      <button id="instructions" class="btn" style="background:transparent;border:1px solid rgba(212,175,55,0.12);color:#fff">تعليمات</button>
+    </div>
+  </div>
+
+  <div id="indexSection" style="display:none">
+    <div class="surah-grid" id="surahGrid"></div>
+  </div>
+
+  <div id="reader" class="reader" style="display:none">
+    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">
+      <div id="surahTitle" style="font-size:22px;color:#d4af37"></div>
+      <div>
+        <button id="playBtn" class="btn">تشغيل</button>
+        <button id="pauseBtn" class="btn" style="display:none;background:#fff;color:#000">إيقاف</button>
+      </div>
+    </div>
+    <audio id="audio" controls></audio>
+    <div class="ayahs" id="ayahs" aria-live="polite"></div>
+  </div>
+
+  <footer>اللهم اجعل هذا العمل صدقة جارية لروح المرحوم الحاج أحمد عبد الرؤوف — آمين</footer>
+</div>
+
+<script>
+const SURAH_COUNT = 114;
+let surahsData = null;
+const reciterPaths = {
+  maher: 'audio/maher/',
+  abdulbasit: 'audio/abdulbasit/'
+};
+
+async function loadLocalSurahs() {
+  try {
+    const res = await fetch('surahs.json');
+    if(!res.ok) throw new Error('no local JSON');
+    surahsData = await res.json();
+    return true;
+  } catch(e) {
+    console.warn('surahs.json not found or failed to load', e);
+    return false;
+  }
+}
+
+function buildIndex(filter='') {
+  const grid = document.getElementById('surahGrid');
+  grid.innerHTML = '';
+  for(let i=1;i<=SURAH_COUNT;i++){
+    const s = surahsData && surahsData[i] ? surahsData[i] : {name: 'سورة '+i, englishName: ''};
+    if(filter && !s.name.includes(filter)) continue;
+    const code = String(i).padStart(3,'0');
+    const div = document.createElement('div');
+    div.className = 'surah';
+    div.innerHTML = `<div style="font-weight:700">${code} - ${s.name || ('سورة '+i)}</div>`;
+    div.onclick = ()=> openSurah(i);
+    grid.appendChild(div);
+  }
+}
+
+function openSurah(num) {
+  const code = String(num).padStart(3,'0');
+  const reciter = document.getElementById('reciterSelect').value;
+  document.getElementById('surahTitle').innerText = `${code} — ${surahsData && surahsData[num] ? surahsData[num].name : 'سورة '+num}`;
+  const audio = document.getElementById('audio');
+  audio.src = `${reciterPaths[reciter]}surah-${code}.mp3`;
+  audio.load();
+  // show ayahs
+  const ayahDiv = document.getElementById('ayahs');
+  ayahDiv.innerHTML = '';
+  if (surahsData && surahsData[num] && surahsData[num].ayahs) {
+    surahsData[num].ayahs.forEach(a => {
+      const d = document.createElement('div');
+      d.innerHTML = `<span style="color:#d4af37;font-weight:700;margin-left:8px">${a.numberInSurah}.</span> <span style="font-size:22px">${a.text}</span>`;
+      ayahDiv.appendChild(d);
+    });
+  } else {
+    ayahDiv.innerText = 'نص السورة غير متوفر محليًا.';
+  }
+  document.getElementById('indexSection').style.display = 'none';
+  document.getElementById('reader').style.display = 'block';
+  window.scrollTo({top:400,behavior:'smooth'});
+}
+
+document.getElementById('showIndex').addEventListener('click', async ()=>{
+  document.getElementById('indexSection').style.display = 'block';
+  document.getElementById('reader').style.display = 'none';
+  const ok = await loadLocalSurahs();
+  if(!ok){
+    alert('ملف النصوص "surahs.json" غير موجود محليًا. لتشغيل أوفلاين شغلي السكربت المرفق على كمبيوتر لإنشاء الملفات أو ابقي متصلة بالإنترنت.');
+  }
+  buildIndex();
+});
+
+document.getElementById('instructions').addEventListener('click', ()=>{
+  alert('لتشغيل أوفلاين: استخدمي السكربت download_audios_and_texts.py على كمبيوتر لتحميل النصوص والملفات الصوتية في مجلد audio/maher و audio/abdulbasit ثم انقلي المجلد إلى هاتفك. بعد ذلك افتحي index.html في Safari عبر مشاركة > فتح في Safari.');
+});
+
+document.getElementById('searchInput').addEventListener('input',(e)=>{
+  const v = e.target.value.trim();
+  buildIndex(v);
+});
+
+document.getElementById('playBtn').addEventListener('click', ()=>{
+  const audio = document.getElementById('audio');
+  audio.play().then(()=> {
+    document.getElementById('playBtn').style.display='none';
+    document.getElementById('pauseBtn').style.display='inline-block';
+  }).catch(()=>{});
+});
+document.getElementById('pauseBtn').addEventListener('click', ()=>{
+  const audio = document.getElementById('audio');
+  audio.pause();
+  document.getElementById('playBtn').style.display='inline-block';
+  document.getElementById('pauseBtn').style.display='none';
+});
+</script>
+</body>
+</html>
